@@ -142,7 +142,8 @@ export default function GamePage() {
   const nodeCount = Object.keys(room.nodes ?? {}).length;
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-50">
+    // Exactly the visible height: with 100vh the page is taller than the screen on iOS and scrolls
+    <div className="h-screen supports-[height:100dvh]:h-dvh flex flex-col bg-gray-50">
       <GameHeader
         roomId={roomId}
         wordA={wordA}

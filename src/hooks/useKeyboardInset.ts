@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 export interface KeyboardState {
   /**
    * Height (px) of the area at the bottom of the layout viewport that is hidden
-   * by the on-screen keyboard (iOS/Android), so bottom-docked UI can sit above it.
-   * Always 0 on desktop.
+   * by the on-screen keyboard or the browser's own bottom bar (iOS Safari), so
+   * bottom-docked UI can sit above it. Always 0 on desktop.
    */
   inset: number;
   /**
@@ -18,10 +18,26 @@ export interface KeyboardState {
   coveredTop: number | null;
 }
 
+let probe: HTMLElement | null = null;
+/**
+ * Where `position: fixed; bottom: 0` really lands (y in client px). Measured, not taken from
+ * window.innerHeight: on iOS that shrinks with the page zoom and leaves out the URL bar, while
+ * fixed elements can still be laid out down to the screen edge, behind the bar.
+ */
+function fixedBottom(): number {
+  if (!probe?.isConnected) {
+    probe = document.createElement('div');
+    probe.setAttribute('aria-hidden', 'true');
+    probe.style.cssText = 'position:fixed;bottom:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none';
+    document.body.appendChild(probe);
+  }
+  return probe.getBoundingClientRect().bottom;
+}
+
 function measure(): number {
   const vv = window.visualViewport;
   if (!vv) return 0;
-  return Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+  return Math.max(0, Math.round(fixedBottom() - vv.height - vv.offsetTop));
 }
 
 const NON_TEXT_INPUTS = new Set(['button', 'checkbox', 'radio', 'submit', 'reset', 'range', 'color', 'file', 'image']);
@@ -32,6 +48,7 @@ function isTextField(el: Element | null): boolean {
 
 const viewportSize = () => ({ h: window.innerHeight, vv: window.visualViewport?.height ?? window.innerHeight });
 const KEYBOARD_OPEN_MS = 500; // time for the keyboard to slide in
+const SETTLE_MS = 400; // iOS can report the old size while the keyboard slides away
 const SHRINK_PX = 80; // less than this isn't a keyboard (e.g. a URL bar collapsing)
 
 export function useKeyboardInset(): KeyboardState {
@@ -44,11 +61,22 @@ export function useKeyboardInset(): KeyboardState {
     const vv = window.visualViewport;
     if (!vv) return;
     const update = () => setInset(measure());
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const updateSettled = () => {
+      clearTimeout(timer);
+      timer = setTimeout(update, SETTLE_MS);
+    };
+    update();
     vv.addEventListener('resize', update);
     vv.addEventListener('scroll', update);
+    window.addEventListener('resize', update);
+    document.addEventListener('focusout', updateSettled);
     return () => {
+      clearTimeout(timer);
       vv.removeEventListener('resize', update);
       vv.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+      document.removeEventListener('focusout', updateSettled);
     };
   }, []);
 

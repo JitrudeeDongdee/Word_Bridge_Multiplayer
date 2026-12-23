@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback, type FormEvent } from 'react';
+import { useState, useRef, useEffect, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useGameActions } from '../hooks/useGameActions';
 import { useCustomWordsSubscription } from '../hooks/useCustomWordsSubscription';
@@ -8,6 +8,13 @@ interface AddWordPanelProps {
   onSuccess?: () => void;
   /** Show the error bubble under the input (when the dock sits at the top of the screen) */
   popupBelow?: boolean;
+}
+
+/** Is there more visible space above the rect than below it, not counting the on-screen keyboard? */
+function hasMoreRoomAbove(rect: DOMRect): boolean {
+  const vv = window.visualViewport;
+  const top = vv?.offsetTop ?? 0;
+  return rect.top - top > top + (vv?.height ?? window.innerHeight) - rect.bottom;
 }
 
 export default function AddWordPanel({ roomId, onSuccess, popupBelow = false }: AddWordPanelProps) {
@@ -110,44 +117,28 @@ export default function AddWordPanel({ roomId, onSuccess, popupBelow = false }: 
     }
   };
 
-  // Ensure input and dropdown are visible on mobile when virtual keyboard opens
-  const ensureInputVisible = useCallback(() => {
-    const el = inputRef.current;
-    if (!el) return;
-
-    // Prefer visualViewport if available (gives keyboard height)
-    const vv = (window as any).visualViewport as VisualViewport | undefined;
-    if (vv) {
-      // Recompute dropdown rect after viewport changes
-      setDropdownRect(el.getBoundingClientRect());
-      // Compute target scroll so the input is centered inside the visual viewport
-      const rect = el.getBoundingClientRect();
-      const offsetTop = rect.top - (vv.height / 2) + (rect.height / 2);
-      window.scrollTo({ top: window.scrollY + offsetTop, behavior: 'smooth' });
-    } else {
-      // Fallback: native scrollIntoView
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-  }, []);
-
+  // Keep the suggestion list attached to the input while the on-screen keyboard moves the dock.
+  // The dock itself is placed above the keyboard by useKeyboardInset, so never scroll the page
+  // here: the input is position: fixed, and scrolling only pushes the game off the screen on iOS.
   useEffect(() => {
-    const vv = (window as any).visualViewport as VisualViewport | undefined;
+    const vv = window.visualViewport;
     if (!vv) return undefined;
 
-    const onResize = () => {
-      // If input is focused, re-center it
-      if (document.activeElement === inputRef.current) {
-        ensureInputVisible();
-      }
+    let frame = 0;
+    const onChange = () => {
+      if (document.activeElement !== inputRef.current) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => setDropdownRect(inputRef.current?.getBoundingClientRect() ?? null));
     };
 
-    vv.addEventListener('resize', onResize);
-    vv.addEventListener('scroll', onResize);
+    vv.addEventListener('resize', onChange);
+    vv.addEventListener('scroll', onChange);
     return () => {
-      vv.removeEventListener('resize', onResize);
-      vv.removeEventListener('scroll', onResize);
+      cancelAnimationFrame(frame);
+      vv.removeEventListener('resize', onChange);
+      vv.removeEventListener('scroll', onChange);
     };
-  }, [ensureInputVisible]);
+  }, []);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -190,7 +181,7 @@ export default function AddWordPanel({ roomId, onSuccess, popupBelow = false }: 
           onFocus={openSuggestions}
           onKeyDown={handleKeyDown}
           placeholder="Add a word…"
-          className="flex-1 px-3 py-2 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
+          className="flex-1 min-w-0 px-3 py-2 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
           disabled={placing}
           maxLength={30}
           autoComplete="off"
@@ -209,9 +200,9 @@ export default function AddWordPanel({ roomId, onSuccess, popupBelow = false }: 
             ref={listRef}
             style={{
               position: 'fixed',
-              // The input usually sits in the bottom dock, so open upward when in the lower half
-              ...(dropdownRect.top > window.innerHeight / 2
-                ? { bottom: window.innerHeight - dropdownRect.top + 4 }
+              // Open toward the side with more visible room (above, when over the keyboard)
+              ...(hasMoreRoomAbove(dropdownRect)
+                ? { top: dropdownRect.top - 4, transform: 'translateY(-100%)' }
                 : { top: dropdownRect.bottom + 4 }),
               left: dropdownRect.left,
               width: dropdownRect.width,
