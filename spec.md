@@ -313,6 +313,16 @@ UI uses `lucide-react` icons (no emoji or symbol glyphs in components); decorati
   page without resizing anything, so nothing can be measured: when a text field is focused on
   a touch screen and neither viewport shrank after 500 ms, the dock and chat sheet move just
   under the header until the field loses focus.
+- iOS (Safari + Messenger in-app, iPhone 14, reported 2026-12-23: input hidden behind the URL bar
+  or off screen). Rules that keep the input reachable:
+  - Text fields are 16px on touch screens (`index.css`, `pointer: coarse`); under 16px iOS zooms
+    the page on focus and stays zoomed. Applies to fields using `text-xs` / `text-sm`.
+  - `GamePage` is `h-dvh`, not `100vh`, so the page never scrolls.
+  - Nothing scrolls the page to the word input; it is `position: fixed` and moved by the inset.
+  - `useKeyboardInset` measures where `bottom: 0` really lands with a probe element instead of
+    `window.innerHeight`, so the dock also clears the browser's bottom bar.
+  - The word suggestion list opens toward the side with more *visible* room, so it isn't hidden
+    behind the keyboard.
 - Arrow keys pan the board (Shift = 3× step, 80 px base). Ignored while a field with text
   is focused or another handler used the key (suggestion list), so typing is unaffected.
 
