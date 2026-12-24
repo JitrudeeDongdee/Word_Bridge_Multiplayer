@@ -1,20 +1,12 @@
 import { useState, useRef, useEffect, type FormEvent } from 'react';
-import { createPortal } from 'react-dom';
 import { useGameActions } from '../hooks/useGameActions';
 import { useCustomWordsSubscription } from '../hooks/useCustomWordsSubscription';
 
 interface AddWordPanelProps {
   roomId: string;
   onSuccess?: () => void;
-  /** Show the error bubble under the input (when the dock sits at the top of the screen) */
+  /** Show suggestions and the error bubble under the input (when the dock sits at the top of the screen) */
   popupBelow?: boolean;
-}
-
-/** Is there more visible space above the rect than below it, not counting the on-screen keyboard? */
-function hasMoreRoomAbove(rect: DOMRect): boolean {
-  const vv = window.visualViewport;
-  const top = vv?.offsetTop ?? 0;
-  return rect.top - top > top + (vv?.height ?? window.innerHeight) - rect.bottom;
 }
 
 export default function AddWordPanel({ roomId, onSuccess, popupBelow = false }: AddWordPanelProps) {
@@ -23,7 +15,6 @@ export default function AddWordPanel({ roomId, onSuccess, popupBelow = false }: 
   const [placing, setPlacing] = useState(false);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
-  const [dropdownRect, setDropdownRect] = useState<DOMRect | null>(null);
   const [activeIndex, setActiveIndex] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
   const sugAbortRef = useRef<AbortController | null>(null);
@@ -61,7 +52,6 @@ export default function AddWordPanel({ roomId, onSuccess, popupBelow = false }: 
         
         setSuggestions(merged);
         if (inputRef.current === document.activeElement) {
-          setDropdownRect(inputRef.current?.getBoundingClientRect() ?? null);
           setShowSuggestions(true);
         }
       } catch {
@@ -112,33 +102,9 @@ export default function AddWordPanel({ roomId, onSuccess, popupBelow = false }: 
 
   const openSuggestions = () => {
     if (inputRef.current && suggestions.length > 0) {
-      setDropdownRect(inputRef.current.getBoundingClientRect());
       setShowSuggestions(true);
     }
   };
-
-  // Keep the suggestion list attached to the input while the on-screen keyboard moves the dock.
-  // The dock itself is placed above the keyboard by useKeyboardInset, so never scroll the page
-  // here: the input is position: fixed, and scrolling only pushes the game off the screen on iOS.
-  useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return undefined;
-
-    let frame = 0;
-    const onChange = () => {
-      if (document.activeElement !== inputRef.current) return;
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => setDropdownRect(inputRef.current?.getBoundingClientRect() ?? null));
-    };
-
-    vv.addEventListener('resize', onChange);
-    vv.addEventListener('scroll', onChange);
-    return () => {
-      cancelAnimationFrame(frame);
-      vv.removeEventListener('resize', onChange);
-      vv.removeEventListener('scroll', onChange);
-    };
-  }, []);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -172,22 +138,46 @@ export default function AddWordPanel({ roomId, onSuccess, popupBelow = false }: 
   return (
     <form onSubmit={handleSubmit} className="relative flex flex-col gap-2">
       <div className="relative flex gap-2">
-        <input
-          ref={inputRef}
-          type="text"
-          value={word}
-          onChange={(e) => { setWord(e.target.value); setError(null); setShowSuggestions(false); setActiveIndex(-1); }}
-          onBlur={() => setTimeout(() => { setShowSuggestions(false); setActiveIndex(-1); }, 150)}
-          onFocus={openSuggestions}
-          onKeyDown={handleKeyDown}
-          placeholder="Add a word…"
-          className="flex-1 min-w-0 px-3 py-2 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
-          disabled={placing}
-          maxLength={30}
-          autoComplete="off"
-          inputMode="text"
-          enterKeyHint="done"
-        />
+        <div className="relative flex-1 min-w-0">
+          <input
+            ref={inputRef}
+            type="text"
+            value={word}
+            onChange={(e) => { setWord(e.target.value); setError(null); setShowSuggestions(false); setActiveIndex(-1); }}
+            onBlur={() => setTimeout(() => { setShowSuggestions(false); setActiveIndex(-1); }, 150)}
+            onFocus={openSuggestions}
+            onKeyDown={handleKeyDown}
+            placeholder="Add a word…"
+            className="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
+            disabled={placing}
+            maxLength={30}
+            autoComplete="off"
+            inputMode="text"
+            enterKeyHint="done"
+          />
+          {showSuggestions && suggestions.length > 0 && (
+            <ul
+              ref={listRef}
+              className={`absolute inset-x-0 z-10 rounded-lg border border-gray-200 bg-white shadow-lg overflow-hidden ${popupBelow ? 'top-full mt-1' : 'bottom-full mb-1'}`}
+            >
+              {suggestions.map((s, i) => (
+                <li key={s}>
+                  <button
+                    type="button"
+                    onMouseDown={() => selectSuggestion(s)}
+                    className={`w-full text-left px-3 py-1.5 text-sm transition-colors ${
+                      i === activeIndex
+                        ? 'bg-gray-200 text-gray-900 font-medium'
+                        : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'
+                    }`}
+                  >
+                    {s}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
         <button
           type="submit"
           disabled={!word.trim() || placing}
@@ -195,39 +185,6 @@ export default function AddWordPanel({ roomId, onSuccess, popupBelow = false }: 
         >
           Add
         </button>
-        {showSuggestions && suggestions.length > 0 && dropdownRect && createPortal(
-          <ul
-            ref={listRef}
-            style={{
-              position: 'fixed',
-              // Open toward the side with more visible room (above, when over the keyboard)
-              ...(hasMoreRoomAbove(dropdownRect)
-                ? { top: dropdownRect.top - 4, transform: 'translateY(-100%)' }
-                : { top: dropdownRect.bottom + 4 }),
-              left: dropdownRect.left,
-              width: dropdownRect.width,
-              zIndex: 9999,
-            }}
-            className="rounded-lg border border-gray-200 bg-white shadow-lg overflow-hidden"
-          >
-            {suggestions.map((s, i) => (
-              <li key={s}>
-                <button
-                  type="button"
-                  onMouseDown={() => selectSuggestion(s)}
-                  className={`w-full text-left px-3 py-1.5 text-sm transition-colors ${
-                    i === activeIndex
-                      ? 'bg-gray-200 text-gray-900 font-medium'
-                      : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'
-                  }`}
-                >
-                  {s}
-                </button>
-              </li>
-            ))}
-          </ul>,
-          document.body,
-        )}
       </div>
       {/* Floats above the dock so the input never moves when a message appears */}
       {error && (
