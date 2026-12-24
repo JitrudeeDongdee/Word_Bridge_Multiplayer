@@ -321,8 +321,11 @@ UI uses `lucide-react` icons (no emoji or symbol glyphs in components); decorati
   - Nothing scrolls the page to the word input; it is `position: fixed` and moved by the inset.
   - `useKeyboardInset` measures where `bottom: 0` really lands with a probe element instead of
     `window.innerHeight`, so the dock also clears the browser's bottom bar.
-  - The word suggestion list opens toward the side with more *visible* room, so it isn't hidden
-    behind the keyboard.
+  - `ScrollReset` (`App.tsx`) scrolls to the top *before* the old page is removed: coming from a
+    scrolled lobby, Safari left the bottom half of the dock unpainted until the next touch
+    (seen in the iPhone 14 simulator; resetting after the game page mounts did not help).
+  - The word suggestion list is a child of the input (above it, or below when the dock is under
+    the header), so it follows the dock without measuring screen positions.
 - Arrow keys pan the board (Shift = 3× step, 80 px base). Ignored while a field with text
   is focused or another handler used the key (suggestion list), so typing is unaffected.
 

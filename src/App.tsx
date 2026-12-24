@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { HashRouter, Routes, Route, useLocation } from 'react-router-dom';
 import HomePage from './pages/HomePage';
 import LobbyPage from './pages/LobbyPage';
@@ -62,6 +62,18 @@ function PageViewTracker() {
   return null;
 }
 
+/**
+ * Every page opens scrolled to the top. The reset runs in the cleanup, while the old page is
+ * still in the document (so keep this before <Routes>): iOS Safari otherwise carries the old
+ * offset into the game page, which doesn't scroll, and leaves the bottom of its word dock
+ * unpainted until the next touch.
+ */
+function ScrollReset() {
+  const { pathname } = useLocation();
+  useLayoutEffect(() => () => window.scrollTo(0, 0), [pathname]);
+  return null;
+}
+
 /** Tells other players who is online and which room they are in (see the main lobby's player list). */
 function PresenceTracker() {
   const { pathname } = useLocation();
@@ -83,6 +95,7 @@ export default function App() {
     <>
       <AuthGate>
       <HashRouter>
+        <ScrollReset />
         <PageViewTracker />
         <PresenceTracker />
         <Routes>
