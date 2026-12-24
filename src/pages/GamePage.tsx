@@ -21,6 +21,7 @@ import { preloadEmbeddingModel } from '../utils/embeddingSimilarity';
 import type { Room } from '../types';
 import { track } from '../services/analytics';
 import { isActiveHost } from '../utils/roomHost';
+import { openDiscordInvite } from '../discord/runtime';
 
 const CHAT_PINNED_KEY = 'wb-chat-pinned';
 
@@ -76,6 +77,11 @@ export default function GamePage() {
   const hasJoinRequest = !!room?.players?.[playerId ?? '']?.joinRequest;
 
   const handleCopyLink = () => {
+    // Inside Discord: Discord's own invite dialog (a web link would open outside Discord)
+    if (openDiscordInvite()) {
+      track('share_invite', { from: 'game' });
+      return;
+    }
     const url = `${window.location.origin}${window.location.pathname}#/join/${roomId}`;
     navigator.clipboard.writeText(url);
     track('share_invite', { from: 'game' });

@@ -14,10 +14,12 @@ import { db } from './firebase';
 import { dropGhostNodes } from '../utils/ghostNodes';
 import { currentUid } from './authService';
 import { useAuthStore } from '../store/useAuthStore';
+import { discordRuntime } from '../discord/runtime';
 
 /** The signed-in member's avatar, shown to the others in the room (guests have none). */
 const myPhoto = (): { photo?: string } => {
-  const photo = useAuthStore.getState().memberPhoto;
+  // Inside Discord: the Discord avatar (src/discord)
+  const photo = useAuthStore.getState().memberPhoto ?? discordRuntime.player?.photo;
   return photo ? { photo } : {};
 };
 import type { Room, Player, GameNode, GameEdge, SharedWordScore, LastWordScores, RoundBreakdown } from '../types';
@@ -128,6 +130,8 @@ export interface CreateRoomOptions {
   name?: string;
   /** Join password (separate from the room code); empty = open room */
   password?: string;
+  /** Use this room code instead of a random one (Discord Activity rooms, src/discord) */
+  roomId?: string;
 }
 
 export async function createRoom(
@@ -138,7 +142,7 @@ export async function createRoom(
   // Clean up stale rooms before creating a new one (best-effort; don't block on failure)
   await cleanOldRooms().catch(() => {});
 
-  const roomId = generateRoomCode();
+  const roomId = options.roomId ?? generateRoomCode();
   // The signed-in uid (database rules check it); a random id only if auth is unavailable
   const playerId = currentUid() ?? uuidv4();
 

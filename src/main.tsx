@@ -1,35 +1,23 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import './index.css'
-import App from './App.tsx'
-import { initAnalytics } from './services/analytics'
+import { discordRuntime, isDiscordActivity } from './discord/runtime'
 
-initAnalytics()
-
-// When a new deploy replaces hashed JS chunks, any lazy-load of the old chunk
-// URLs will fail. Catch it globally and reload to pick up the new assets.
-window.addEventListener('unhandledrejection', (e) => {
-  const msg = String((e.reason as Error)?.message ?? '');
-  // Only chunk-load failures. A bare "Failed to fetch" is any failed network request
-  // (Datamuse, dictionary, IP lookup…) and used to reload the page mid-game.
-  if (
-    msg.includes('dynamically imported module') ||
-    msg.includes('Importing a module script failed')
-  ) {
-    window.location.reload();
+/**
+ * Entry point. On the web it just loads the app. Inside a Discord Activity it first runs the
+ * Discord start-up (URL proxy patch, Discord sign-in, the channel's shared room) — that code
+ * and the Discord SDK are a separate chunk the web version never downloads.
+ */
+async function start(): Promise<void> {
+  if (isDiscordActivity()) {
+    try {
+      const { bootDiscord } = await import('./discord/boot')
+      const { route, warning } = await bootDiscord()
+      discordRuntime.warning = warning
+      if (route) window.location.hash = `#${route}`
+    } catch (e) {
+      console.error('Discord Activity start-up failed', e)
+      discordRuntime.warning = 'Could not connect to Discord — play with a nickname.'
+    }
   }
-});
-
-// Installable PWA / Play Store app (public/sw.js only adds an offline page; it caches nothing else).
-// Production builds only, so the dev server and emulators never run a worker.
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
-  });
+  await import('./bootstrap')
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+void start()

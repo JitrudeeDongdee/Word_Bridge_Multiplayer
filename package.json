@@ -16,6 +16,7 @@
     "test:rules": "firebase emulators:exec --only database --project demo-word-bridge \"vitest run --config rules-tests/vitest.config.ts\""
   },
   "dependencies": {
+    "@discord/embedded-app-sdk": "^2.5.0",
     "@huggingface/transformers": "4.3.0",
     "@types/canvas-confetti": "^1.9.0",
     "@xyflow/react": "^12.11.0",

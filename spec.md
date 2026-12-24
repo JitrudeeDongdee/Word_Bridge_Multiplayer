@@ -411,3 +411,39 @@ categories from the last 3 rounds; then falls back to any unused pair, then any 
   over the curated list and the same words kept coming back. It also contained an ethnic
   slur ("gook"), which was deleted from the database. The pool still feeds autocomplete and
   has no profanity filter (decided not to add one for now).
+
+## Discord Activity (2026-12-24, branch `feature/discord-activity`)
+- Word Bridge can run as a **Discord Activity** (rocket / Activities button in a voice channel or
+  chat). Setup and portal steps: `DISCORD_ACTIVITY.md`. Owner's choice: **Discord sign-in**
+  (Discord name + avatar), not typed nicknames.
+- **Only inside Discord** (`?frame_id&instance_id&platform` in the URL, `discord/runtime.ts`):
+  `main.tsx` loads `discord/boot.ts` (+ the SDK, its own chunk) *before* the app, because
+  Firebase keeps the `WebSocket` class from module load — `patchUrlMappings` (fetch / XHR /
+  WebSocket / `src=`) must run first. The web build never downloads the SDK (checked in the
+  prod build: entry + app chunks contain no SDK, service worker still registers).
+- Sign-in: `authorize` (scope `identify`) → `POST /.proxy/api/token` → Cloudflare Worker
+  `worker/discord-token` (holds the **client secret**, `wrangler secret put`; never in git or
+  the build) → `authenticate`. Players stay Firebase anonymous guests; the Discord name
+  becomes the player name and the avatar (via `/discordcdn`, resized to 128 px) the room photo.
+- **One room per Activity instance**: `discordInstances/{sha256(instanceId)[0..32]}` =
+  `{roomId, at}`. First player claims it in a transaction and creates the room with that code;
+  others join (retrying "not found" ~4 s while the room is written); a player already seated goes
+  straight back in (no spectator flip on reload); a link to a deleted room is replaced. Rule: read
+  for signed-in users, write only if empty or the linked room is gone (4 rules tests).
+- Inside Discord: Log in / Sign up hidden (popups don't work in the frame) — the account chip shows
+  the Discord name; Invite opens Discord's invite dialog; no service worker; GA is already off
+  there (`enabledHere()` is production-host only). Start-up problems show a dismissible notice
+  and fall back to the normal home page.
+- URL mappings (portal = `src/discord/mappings.ts` without `/.proxy`): Firebase uses
+  `{subdomain}` placeholders for shard hosts. Unverified: whether Hugging Face's model redirect
+  works through the proxy — if not, scoring falls back to Datamuse only (existing fallback).
+- Gotcha found while testing: a Realtime Database transaction runs first on the local cache
+  (`null` when nothing is listened to); an update function that aborts on `null` never sees the
+  server value. Answer `null`/a value instead of aborting when the local value is unknown.
+- Local test without Discord: dev build + `?frame_id=x&instance_id=<id>&platform=desktop&discord_mock=<name>`
+  (`DiscordSDKMock`, dev only; mappings not applied). Verified with the emulators: two players
+  share a room, reload keeps the seat, other instance = other room, deleted room replaced.
+- **Not done yet (needs the owner):** Discord app in the Developer Portal, Worker deploy, repo
+  variable `VITE_DISCORD_CLIENT_ID`, URL mappings, publish `database.rules.json`, test in real
+  Discord. Before Discord verification only the team / App Testers can open it, in servers under
+  25 members. Privacy policy should mention Discord name/avatar use before it goes public.

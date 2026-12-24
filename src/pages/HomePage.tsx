@@ -10,6 +10,7 @@ import AccountButtons from '../components/AccountButtons';
 import PolicyLinks from '../components/PolicyLinks';
 import { defaultRoomName, joinErrorMessage } from '../services/roomIndexService';
 import type { RoomIndexEntry } from '../types';
+import { discordRuntime } from '../discord/runtime';
 
 function randomName(): string {
   const adj = ['Swift', 'Bright', 'Clever', 'Bold', 'Quick', 'Sharp', 'Witty', 'Calm'];
@@ -32,7 +33,8 @@ export default function HomePage() {
   const [fallbackName] = useState(randomName);
   // Until the player types one; the member's saved name arrives a moment after sign-in
   const [typedName, setName] = useState<string | null>(null);
-  const name = typedName ?? (memberName || lastName || fallbackName);
+  // Inside Discord the Discord name comes first (src/discord)
+  const name = typedName ?? (memberName || discordRuntime.player?.name || lastName || fallbackName);
   const [code, setCode] = useState('');
   const [roomName, setRoomName] = useState('');
   const [createPassword, setCreatePassword] = useState('');

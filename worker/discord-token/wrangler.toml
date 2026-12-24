@@ -1,0 +1,12 @@
+# Discord Activity token exchange for Word Bridge (see DISCORD_ACTIVITY.md).
+# Deploy:  cd worker/discord-token && npx wrangler deploy
+# Secrets (never in this file or in git):
+#   npx wrangler secret put DISCORD_CLIENT_SECRET
+name = "wordbridge-discord-token"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Public OAuth2 Client ID (same as VITE_DISCORD_CLIENT_ID in the game build) — fill in after
+# creating the Discord application, or set it with: npx wrangler deploy --var DISCORD_CLIENT_ID:<id>
+DISCORD_CLIENT_ID = ""
