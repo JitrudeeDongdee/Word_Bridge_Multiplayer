@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { defaultRoomName } from '../services/roomIndexService';
 import { track } from '../services/analytics';
 import { activeHostId, isActiveHost } from '../utils/roomHost';
+import { discordRuntime, openDiscordInvite } from '../discord/runtime';
 
 export default function LobbyPage() {
   const { roomId } = useParams<{ roomId: string }>();
@@ -24,6 +25,11 @@ export default function LobbyPage() {
   const [confirming, setConfirming] = useState<'delete' | null>(null);
 
   const handleCopyLink = () => {
+    // Inside Discord: Discord's own invite dialog (a web link would open outside Discord)
+    if (openDiscordInvite()) {
+      track('share_invite', { from: 'lobby' });
+      return;
+    }
     const url = `${window.location.origin}${window.location.pathname}#/join/${roomId}`;
     navigator.clipboard.writeText(url);
     track('share_invite', { from: 'lobby' });
@@ -149,7 +155,7 @@ export default function LobbyPage() {
               {copied ? (
                 <><Check className="w-4 h-4" aria-hidden /> Copied!</>
               ) : (
-                <><Link2 className="w-4 h-4" aria-hidden /> Copy Invite Link</>
+                <><Link2 className="w-4 h-4" aria-hidden /> {discordRuntime.active ? 'Invite to this Activity' : 'Copy Invite Link'}</>
               )}
             </button>
           </div>

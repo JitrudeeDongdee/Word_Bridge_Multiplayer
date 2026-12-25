@@ -27,6 +27,15 @@
       }
     },
 
+    "discordInstances": {
+      "$key": {
+        ".read": "auth != null",
+        ".write": "auth != null && (!data.exists() || !root.child('rooms').child(data.child('roomId').val()).exists())",
+        ".validate": "newData.hasChildren(['roomId', 'at']) && newData.child('roomId').isString() && newData.child('roomId').val().length <= 40 && newData.child('at').isNumber() && newData.child('at').val() <= now + 60000 && $key.length <= 64",
+        "$other": { ".validate": "$other === 'roomId' || $other === 'at'" }
+      }
+    },
+
     "roomIndex": {
       ".read": "auth != null",
       "$roomId": {

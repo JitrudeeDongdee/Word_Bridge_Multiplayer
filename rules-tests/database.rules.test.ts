@@ -222,3 +222,35 @@ describe('shared data', () => {
     await assertFails(set(ref(db('alice'), 'globalCustomWords/zorb'), { word: 'other' }));
   });
 });
+
+describe('discordInstances (Discord Activity → room link)', () => {
+  const link = (roomId: string) => ({ roomId, at: Date.now() });
+
+  it('signed-in players can read and claim a free link', async () => {
+    await assertFails(get(ref(db(), 'discordInstances/k1')));
+    await assertFails(set(ref(db(), 'discordInstances/k1'), link('R1')));
+    await assertSucceeds(set(ref(db('a'), 'discordInstances/k1'), link('R1')));
+    await assertSucceeds(get(ref(db('b'), 'discordInstances/k1')));
+  });
+
+  it('a link to a live room cannot be replaced or removed', async () => {
+    await seed('rooms/R1', roomData('host'));
+    await seed('discordInstances/k1', link('R1'));
+    await assertFails(set(ref(db('b'), 'discordInstances/k1'), link('R2')));
+    await assertFails(remove(ref(db('b'), 'discordInstances/k1')));
+  });
+
+  it('a link to a room that is gone can be replaced or removed', async () => {
+    await seed('discordInstances/k1', link('GONE'));
+    await assertSucceeds(set(ref(db('b'), 'discordInstances/k1'), link('R2')));
+    await seed('discordInstances/k2', link('GONE'));
+    await assertSucceeds(remove(ref(db('b'), 'discordInstances/k2')));
+  });
+
+  it('first-claim transaction works and only valid shapes are accepted', async () => {
+    await assertSucceeds(runTransaction(ref(db('a'), 'discordInstances/k1'), (cur) => cur ?? link('R1')));
+    await assertFails(set(ref(db('a'), 'discordInstances/k2'), { roomId: 'R1' }));
+    await assertFails(set(ref(db('a'), 'discordInstances/k3'), { ...link('R1'), extra: 1 }));
+    await assertFails(set(ref(db('a'), 'discordInstances/k4'), { roomId: 'x'.repeat(41), at: Date.now() }));
+  });
+});

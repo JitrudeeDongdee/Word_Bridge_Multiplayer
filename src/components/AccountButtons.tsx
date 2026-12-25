@@ -3,12 +3,26 @@ import { LogIn, UserPlus, UserRound } from 'lucide-react';
 import { isMember } from '../services/authService';
 import { useAuthStore } from '../store/useAuthStore';
 import Avatar from './Avatar';
+import { discordRuntime } from '../discord/runtime';
 
 /** Account entry points: Log in / Sign up for guests, the member's name (→ account page) once logged in. */
 export default function AccountButtons() {
   const user = useAuthStore((s) => s.user);
   const memberName = useAuthStore((s) => s.memberName);
   const memberPhoto = useAuthStore((s) => s.memberPhoto);
+
+  // Inside Discord: the Discord name and picture; logging in to a game account (popups) doesn't
+  // work in Discord's frame, and isn't needed there
+  if (discordRuntime.active) {
+    const p = discordRuntime.player;
+    if (!p) return null;
+    return (
+      <span className="inline-flex items-center gap-1.5 max-w-[12rem] pl-1 pr-3 py-1 rounded-full border border-gray-200 bg-white text-xs font-semibold text-gray-700">
+        <Avatar name={p.name} photo={p.photo} size={22} />
+        <span className="truncate">{p.name}</span>
+      </span>
+    );
+  }
 
   if (isMember(user)) {
     return (

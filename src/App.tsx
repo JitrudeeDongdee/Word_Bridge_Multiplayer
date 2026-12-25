@@ -17,6 +17,7 @@ import { usePresenceTracker } from './hooks/usePresence';
 import { useAuthStore } from './store/useAuthStore';
 import { useGameStore } from './store/useGameStore';
 import { roomIdFromPath } from './utils/players';
+import { discordRuntime } from './discord/runtime';
 
 /**
  * "New version" notice: a small dismissible card under the header (on phones, below the
@@ -45,6 +46,22 @@ function UpdateBanner() {
           aria-label="Dismiss"
           className="flex-shrink-0 text-white/80 hover:text-white"
         >
+          <X className="w-4 h-4" aria-hidden />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Discord Activity start-up problem (e.g. Discord sign-in declined); the game still works. */
+function DiscordNotice() {
+  const [message, setMessage] = useState(discordRuntime.warning);
+  if (!message) return null;
+  return (
+    <div className="fixed top-3 inset-x-4 z-50 flex justify-center pointer-events-none">
+      <div role="status" className="pointer-events-auto flex items-center gap-3 max-w-md bg-amber-500 rounded-xl px-4 py-2 text-sm text-white shadow-lg">
+        <span>{message}</span>
+        <button onClick={() => setMessage(null)} aria-label="Dismiss" className="flex-shrink-0 text-white/80 hover:text-white">
           <X className="w-4 h-4" aria-hidden />
         </button>
       </div>
@@ -113,6 +130,7 @@ export default function App() {
       </HashRouter>
       </AuthGate>
       <UpdateBanner />
+      <DiscordNotice />
       <ConsentBanner />
     </>
   );
