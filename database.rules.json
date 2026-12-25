@@ -36,6 +36,21 @@
       }
     },
 
+    "cursors": {
+      "$roomId": {
+        ".read": "auth != null",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && (!newData.exists() || root.child('rooms').child($roomId).child('players').hasChild(auth.uid))",
+          ".validate": "newData.hasChildren(['x', 'y', 'c']) && newData.child('x').isNumber() && newData.child('y').isNumber() && newData.child('c').isNumber()",
+          "x": { ".validate": "newData.val() >= -1000000 && newData.val() <= 1000000" },
+          "y": { ".validate": "newData.val() >= -1000000 && newData.val() <= 1000000" },
+          "c": { ".validate": "newData.val() >= 0" },
+          "h": { ".validate": "newData.isBoolean()" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+
     "roomIndex": {
       ".read": "auth != null",
       "$roomId": {
