@@ -447,3 +447,38 @@ categories from the last 3 rounds; then falls back to any unused pair, then any 
   variable `VITE_DISCORD_CLIENT_ID`, URL mappings, publish `database.rules.json`, test in real
   Discord. Before Discord verification only the team / App Testers can open it, in servers under
   25 members. Privacy policy should mention Discord name/avatar use before it goes public.
+
+## Live cursors (2026-12-25, branch `feature/live-cursors`)
+
+On the game board each player sees the other players' pointers in real time: an arrow in the
+player's color with their name, and a ripple when they click. It is a party feature, so people
+can point at words to each other.
+
+- Data: `cursors/{roomId}/{uid}` = `{x, y, c, h?}`. It sits outside `rooms/{roomId}` on purpose:
+  `subscribeRoom` re-reads the whole room on any change, and cursor moves must not trigger that.
+  - `x`, `y`: board (flow) coordinates, so they line up for everyone whatever their pan or zoom.
+  - `c`: click count. When it goes up, the others draw a ripple.
+  - `h`: the mouse left the board.
+- Sending: `src/components/LiveCursors.tsx` listens to pointer events on the React Flow pane and
+  sends at most every `CURSOR_SEND_MS` (100 ms). It sends only while the pointer moves; a click
+  is sent at once. `onDisconnect` removes the entry; leaving the game page clears it too.
+- Drawing: `ViewportPortal`, counter-scaled by 1/zoom so the cursor keeps the same size, with a
+  110 ms CSS transition so movement looks smooth. A player who is no longer in `room.players`
+  is not drawn.
+- Rules (`database.rules.json` → `cursors`):
+  - write: only your own uid, and only while you are a player in that room (removing is always
+    allowed)
+  - fields: only `x`, `y`, `c`, `h`, with `|x|`, `|y|` ≤ 1e6
+  - read: any signed-in user
+  - 4 rules tests.
+- Cost (Spark plan, 10 GB/month download): about 10 writes a second per moving player, and each
+  write is downloaded by every other player in the room. A busy room of 5 is roughly 100 MB an
+  hour. Lower `CURSOR_SEND_MS` traffic first if usage gets close to the limit.
+- Verified 2026-12-25 with the emulators and two players (Discord mock):
+  - Bob's cursor and name appear on Alice's board at the same board spot Bob clicked, with a
+    ripple.
+  - The cursor hides when Bob's mouse leaves the board and comes back when it returns.
+  - Closing Bob's tab removes `cursors/…/bob` and his cursor disappears.
+  - tsc pass, vitest 120/120, rules 27/27.
+- Not done yet: publish the new `cursors` rule in the Firebase console when this ships.
+  Without it, writes are refused and nobody sees cursors, but the game still works.

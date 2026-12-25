@@ -254,3 +254,33 @@ describe('discordInstances (Discord Activity → room link)', () => {
     await assertFails(set(ref(db('a'), 'discordInstances/k4'), { roomId: 'x'.repeat(41), at: Date.now() }));
   });
 });
+
+describe('cursors (live pointers on the board)', () => {
+  it('a player in the room can write and clear only their own cursor', async () => {
+    await seed('rooms/R1', roomData('host', ['bob']));
+    await assertSucceeds(set(ref(db('bob'), 'cursors/R1/bob'), { x: 10, y: -20, c: 0 }));
+    await assertSucceeds(set(ref(db('bob'), 'cursors/R1/bob'), { x: 11, y: -21, c: 1, h: true }));
+    await assertFails(set(ref(db('bob'), 'cursors/R1/host'), { x: 1, y: 1, c: 0 }));
+    await assertSucceeds(remove(ref(db('bob'), 'cursors/R1/bob')));
+  });
+
+  it('someone not in the room cannot write a cursor there', async () => {
+    await seed('rooms/R1', roomData('host'));
+    await assertFails(set(ref(db('stranger'), 'cursors/R1/stranger'), { x: 1, y: 1, c: 0 }));
+    await assertFails(set(ref(db('stranger'), 'cursors/NOPE/stranger'), { x: 1, y: 1, c: 0 }));
+  });
+
+  it('rejects bad shapes and extra fields', async () => {
+    await seed('rooms/R1', roomData('host'));
+    await assertFails(set(ref(db('host'), 'cursors/R1/host'), { x: 'a', y: 1, c: 0 }));
+    await assertFails(set(ref(db('host'), 'cursors/R1/host'), { x: 1, y: 1 }));
+    await assertFails(set(ref(db('host'), 'cursors/R1/host'), { x: 1, y: 1, c: 0, name: 'spoof' }));
+    await assertFails(set(ref(db('host'), 'cursors/R1/host'), { x: 1e9, y: 1, c: 0 }));
+  });
+
+  it('signed-in users can read a room\'s cursors, signed-out cannot', async () => {
+    await seed('cursors/R1/host', { x: 1, y: 2, c: 0 });
+    await assertSucceeds(get(ref(db('anyone'), 'cursors/R1')));
+    await assertFails(get(ref(db(), 'cursors/R1')));
+  });
+});
