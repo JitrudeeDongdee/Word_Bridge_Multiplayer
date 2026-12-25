@@ -7,6 +7,9 @@ import { discordRuntime, isDiscordActivity } from './discord/runtime'
  */
 async function start(): Promise<void> {
   if (isDiscordActivity()) {
+    // The page's static "about" text (index.html #about) is for the website, not Discord
+    const about = document.getElementById('about')
+    if (about) about.hidden = true
     try {
       const { bootDiscord } = await import('./discord/boot')
       const { route, warning } = await bootDiscord()

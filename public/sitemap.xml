@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Game routes are #hash URLs (HashRouter), which search engines don't index separately,
-     so only the real files are listed. -->
+     so only the real files are listed. Update lastmod when a page's text changes. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://wordbridgemultiplayer.thaidongdee.com/</loc></url>
+  <url><loc>https://wordbridgemultiplayer.thaidongdee.com/</loc><lastmod>2026-12-25</lastmod></url>
   <url><loc>https://wordbridgemultiplayer.thaidongdee.com/privacy.html</loc></url>
+  <url><loc>https://wordbridgemultiplayer.thaidongdee.com/data-deletion.html</loc></url>
 </urlset>
