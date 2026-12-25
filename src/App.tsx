@@ -17,7 +17,7 @@ import { usePresenceTracker } from './hooks/usePresence';
 import { useAuthStore } from './store/useAuthStore';
 import { useGameStore } from './store/useGameStore';
 import { roomIdFromPath } from './utils/players';
-import { discordRuntime } from './discord/runtime';
+import { discordRuntime, isDiscordActivity } from './discord/runtime';
 
 /**
  * "New version" notice: a small dismissible card under the header (on phones, below the
@@ -91,6 +91,20 @@ function ScrollReset() {
   return null;
 }
 
+/**
+ * The plain-HTML "about the game" text in index.html (#about, outside #root) is for search
+ * engines and first-time visitors: keep it under the home screen only, never in a room, on
+ * other pages, or inside Discord.
+ */
+function AboutVisibility() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const about = document.getElementById('about');
+    if (about) about.hidden = pathname !== '/' || isDiscordActivity();
+  }, [pathname]);
+  return null;
+}
+
 /** Tells other players who is online and which room they are in (see the main lobby's player list). */
 function PresenceTracker() {
   const { pathname } = useLocation();
@@ -113,6 +127,7 @@ export default function App() {
       <AuthGate>
       <HashRouter>
         <ScrollReset />
+        <AboutVisibility />
         <PageViewTracker />
         <PresenceTracker />
         <Routes>

@@ -284,6 +284,22 @@ Still open:
 - "Word Bridge" alone competes with other games of the same name (CrazyGames etc.); people are more
   likely to find it with "word bridge multiplayer" or Thai keywords.
 
+### SEO round 2 (2026-12-25, branch `feature/seo-google-index`, tuna WB-28)
+- Problem: six weeks after Search Console, a `site:` search still finds nothing. Raw HTML was fine,
+  but Google indexes the page **after running JS**: React replaced the plain-HTML copy in `#root` with
+  the AuthGate spinner and then a menu of four buttons, so the rendered page had almost no text and
+  no Thai at all.
+- Fix: the "about / how to play" text (English + Thai, keywords เกมเชื่อมคำ / เกมต่อคำ / word
+  association game) now lives in `<section id="about">` **outside** `#root`, so it survives React.
+  `AboutVisibility` in `App.tsx` shows it only on `#/` (hidden in rooms, other pages and inside
+  Discord; `main.tsx` also hides it at once in Discord). `#root` keeps only a small placeholder.
+- Title / description / OG now lead with "Word Bridge Multiplayer" (the bare name is taken by other
+  games) plus Thai. JSON-LD is a `@graph` of `WebSite` + `VideoGame`/`WebApplication`.
+- `privacy.html` / `data-deletion.html` got canonicals, `offline.html` `noindex`, sitemap lists
+  `data-deletion.html` and a `lastmod` for `/` (update it when the home text changes).
+- Not done: separate Thai URL + hreflang (one bilingual page for now), `sameAs` links to the
+  TikTok/Facebook/Discord profiles (add once the exact URLs are confirmed).
+
 ## Icons
 UI uses `lucide-react` icons (no emoji or symbol glyphs in components); decorative icons are
 `aria-hidden`, icon-only buttons have an `aria-label`.

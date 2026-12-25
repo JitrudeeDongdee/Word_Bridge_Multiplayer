@@ -7,15 +7,15 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#0284c7" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
-    <title>Word Bridge – Multiplayer Word Chain Game | เกมต่อคำออนไลน์กับเพื่อน</title>
-    <meta name="description" content="Word Bridge is a free multiplayer word game: connect two words with a chain of related words, together with friends in real time. เกมต่อคำภาษาอังกฤษออนไลน์ เล่นกับเพื่อนได้ฟรี ไม่ต้องติดตั้ง" />
+    <title>Word Bridge Multiplayer – เกมเชื่อมคำออนไลน์กับเพื่อน | Word Association Game</title>
+    <meta name="description" content="Word Bridge Multiplayer: a free online word association game. Link a start word to a target word with a chain of related words, with friends in real time. เกมเชื่อมคำ เกมต่อคำภาษาอังกฤษ เล่นกับเพื่อนฟรี ไม่ต้องติดตั้ง" />
     <link rel="canonical" href="https://wordbridgemultiplayer.thaidongdee.com/" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Word Bridge" />
     <meta property="og:url" content="https://wordbridgemultiplayer.thaidongdee.com/" />
-    <meta property="og:title" content="Word Bridge – Multiplayer Word Chain Game" />
-    <meta property="og:description" content="Connect two words with a chain of related words, together with friends in real time. Free, in your browser." />
+    <meta property="og:title" content="Word Bridge Multiplayer – เกมเชื่อมคำออนไลน์กับเพื่อน" />
+    <meta property="og:description" content="Connect two words with a chain of related words, together with friends in real time. Free, in your browser. เกมเชื่อมคำเล่นกับเพื่อนฟรี" />
     <meta property="og:image" content="https://wordbridgemultiplayer.thaidongdee.com/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -27,43 +27,88 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "VideoGame",
-        "name": "Word Bridge",
-        "alternateName": "Word Bridge Multiplayer",
-        "url": "https://wordbridgemultiplayer.thaidongdee.com/",
-        "description": "A free multiplayer word game: connect two words with a chain of related words, together with friends in real time.",
-        "genre": ["Word game", "Puzzle"],
-        "playMode": ["MultiPlayer", "SinglePlayer"],
-        "gamePlatform": "Web browser",
-        "applicationCategory": "Game",
-        "operatingSystem": "Any",
-        "inLanguage": ["en", "th"],
-        "image": "https://wordbridgemultiplayer.thaidongdee.com/og-image.png",
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://wordbridgemultiplayer.thaidongdee.com/#website",
+            "name": "Word Bridge Multiplayer",
+            "alternateName": ["Word Bridge", "เกมเชื่อมคำ Word Bridge"],
+            "url": "https://wordbridgemultiplayer.thaidongdee.com/",
+            "inLanguage": ["en", "th"]
+          },
+          {
+            "@type": ["VideoGame", "WebApplication"],
+            "@id": "https://wordbridgemultiplayer.thaidongdee.com/#game",
+            "name": "Word Bridge Multiplayer",
+            "alternateName": ["Word Bridge", "เกมเชื่อมคำ"],
+            "url": "https://wordbridgemultiplayer.thaidongdee.com/",
+            "description": "A free online multiplayer word association game: link a start word to a target word with a chain of related words, together with friends in real time.",
+            "genre": ["Word game", "Puzzle", "Party game"],
+            "keywords": "word association game, word chain game, multiplayer word game, เกมเชื่อมคำ, เกมต่อคำ, เกมคำศัพท์ภาษาอังกฤษ",
+            "playMode": ["MultiPlayer", "CoOp", "SinglePlayer"],
+            "gamePlatform": "Web browser",
+            "applicationCategory": "GameApplication",
+            "operatingSystem": "Any (web browser)",
+            "inLanguage": ["en", "th"],
+            "isAccessibleForFree": true,
+            "image": "https://wordbridgemultiplayer.thaidongdee.com/og-image.png",
+            "isPartOf": { "@id": "https://wordbridgemultiplayer.thaidongdee.com/#website" },
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+          }
+        ]
       }
     </script>
+    <style>
+      /* Static "about" text below the game (outside #root, so React never replaces it).
+         Crawlers and visitors without JS read it; App.tsx hides it off the home screen. */
+      #about { max-width: 44rem; margin: 0 auto; padding: 3rem 1rem 4rem; color: #1f2937;
+        font: 16px/1.65 system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", sans-serif; }
+      #about[hidden] { display: none; }
+      #about h2 { color: #0284c7; font-size: 1.35rem; font-weight: 700; margin: 2rem 0 .5rem; }
+      #about h3 { font-size: 1.05rem; font-weight: 700; margin: 1.25rem 0 .25rem; }
+      #about p { margin: 0 0 .75rem; }
+      #about ol { list-style: decimal; padding-left: 1.4rem; margin: 0 0 .75rem; }
+      #about a { color: #0284c7; }
+    </style>
   </head>
   <body>
-    <!--
-      Plain-HTML copy of the home page for search engines, link previews and visitors
-      without JavaScript. React replaces everything inside #root when the app starts.
-    -->
+    <!-- Placeholder until the app starts; React replaces everything inside #root. -->
     <div id="root">
-      <main style="max-width:40rem;margin:0 auto;padding:4rem 1rem;font-family:system-ui,sans-serif;text-align:center;color:#0f172a">
+      <div style="min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4rem 1rem;font-family:system-ui,sans-serif;text-align:center">
         <h1 style="color:#0284c7;font-size:2.5rem;margin:0 0 .5rem">Word Bridge</h1>
-        <p>A free multiplayer word game. Two words appear – work together with friends to connect them with a chain of related words, in real time, right in your browser.</p>
-        <p lang="th">เกมต่อคำภาษาอังกฤษออนไลน์ เล่นกับเพื่อนแบบเรียลไทม์ฟรี ไม่ต้องติดตั้ง: ระบบสุ่มคำสองคำ แล้วช่วยกันเติมคำที่เกี่ยวข้องกันเป็นสะพานเชื่อมจากคำแรกไปคำสุดท้าย</p>
-        <h2 style="font-size:1.25rem">How to play</h2>
-        <ol style="text-align:left;display:inline-block">
-          <li>Create a room and share the room code or invite link with friends.</li>
-          <li>The game picks a start word and a target word.</li>
-          <li>Add words and link them so each step is related to the next.</li>
-          <li>The round is won when the chain connects the start word to the target.</li>
-        </ol>
-        <p><a href="/privacy.html">Privacy policy</a></p>
+        <p style="color:#6b7280;margin:0">Multiplayer word association game · เกมเชื่อมคำเล่นกับเพื่อน</p>
         <noscript><p>Word Bridge needs JavaScript to play. Please enable it in your browser.</p></noscript>
-      </main>
+      </div>
     </div>
+
+    <!-- About the game, in plain HTML for search engines and link previews. Outside #root so
+         it stays after React starts; shown only on the home screen (see App.tsx). -->
+    <section id="about" aria-labelledby="about-en">
+      <h2 id="about-en">Word Bridge Multiplayer – a free online word association game</h2>
+      <p>Word Bridge is a word chain game you play with friends in your browser. The game picks a start word and a target word. Together you build a bridge between them: add words, link each word to one it is related to, and win the round when the chain connects the start word to the target. Everyone sees the board, the words and each other's moves in real time.</p>
+      <h3>How to play</h3>
+      <ol>
+        <li>Create a room and share the room code or invite link with friends – or play solo.</li>
+        <li>The game picks a start word and a target word, for example <em>FIRE</em> and <em>HEART</em>.</li>
+        <li>Type related words onto the board and draw links between them.</li>
+        <li>When a chain of links joins the start word to the target, the room wins.</li>
+      </ol>
+      <p>Free, no download, no account needed: play as a guest on phone, tablet or computer.</p>
+
+      <h2 id="about-th" lang="th">Word Bridge เกมเชื่อมคำออนไลน์ เล่นกับเพื่อนฟรี</h2>
+      <div lang="th">
+        <p>Word Bridge คือเกมเชื่อมคำ (เกมต่อคำภาษาอังกฤษ) ที่เล่นกับเพื่อนได้ทันทีบนเว็บ ไม่ต้องติดตั้งแอป ระบบจะสุ่มคำเริ่มต้นกับคำปลายทางให้ แล้วทุกคนในห้องช่วยกันเติมคำที่เกี่ยวข้องกัน ลากเส้นเชื่อมทีละคำ จนเป็นสะพานจากคำแรกไปถึงคำสุดท้าย ทุกคนเห็นกระดานและคำของเพื่อนแบบเรียลไทม์</p>
+        <h3>วิธีเล่น</h3>
+        <ol>
+          <li>สร้างห้อง แล้วส่งรหัสห้องหรือลิงก์เชิญให้เพื่อน (หรือเล่นคนเดียวก็ได้)</li>
+          <li>เกมสุ่มคำสองคำ เช่น FIRE กับ HEART</li>
+          <li>พิมพ์คำที่เกี่ยวข้องลงกระดาน แล้วลากเส้นเชื่อมคำที่เกี่ยวกัน</li>
+          <li>เมื่อเส้นเชื่อมต่อกันจากคำแรกถึงคำสุดท้าย ทั้งห้องชนะ</li>
+        </ol>
+        <p>เล่นฟรี ไม่ต้องสมัครสมาชิก เล่นได้ทั้งมือถือและคอมพิวเตอร์ เหมาะกับเล่นกับเพื่อน ในห้องเรียน หรือฝึกคำศัพท์ภาษาอังกฤษ</p>
+      </div>
+      <p><a href="/privacy.html">Privacy policy · นโยบายความเป็นส่วนตัว</a></p>
+    </section>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
